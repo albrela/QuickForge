@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Plugin>
+  <Information>
+    <Name>QuickForge DragDrop Probe</Name>
+    <Author>QuickForge</Author>
+    <Version>0.0.1</Version>
+    <Description>Disposable LOTRO Quickslot drag/drop API probe.</Description>
+  </Information>
+  <Package>DragDropProbe.Main</Package>
+</Plugin>

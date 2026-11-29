@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Plugin>
+  <Information>
+    <Name>QuickForge</Name>
+    <Author>QuickForge</Author>
+    <Version>0.0.1+BUILD_ID</Version>
+    <Description>Minimal Hello Bar action bar for LOTRO.</Description>
+  </Information>
+  <Package>QuickForge.Main</Package>
+</Plugin>

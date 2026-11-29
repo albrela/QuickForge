@@ -1,0 +1,14 @@
+{
+  "runtime.version": "Lua 5.1",
+  "runtime.path": [
+    "?.lua",
+    "?/init.lua"
+  ],
+  "workspace.checkThirdParty": false,
+  "diagnostics.enable": true,
+  "diagnostics.disable": [
+    "lowercase-global"
+  ],
+  "hint.enable": true,
+  "telemetry.enable": false
+}

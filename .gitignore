@@ -1,0 +1,7 @@
+/build/
+/dist/
+*.plugindata
+*.log
+.vscode/*.local.json
+tests/vendor/luaunit.lua
+docs/SSG_U24_LuaDocumentation/
