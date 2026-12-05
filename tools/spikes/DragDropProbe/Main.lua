@@ -82,7 +82,7 @@ runtime.Title = title
 title:SetParent(window)
 title:SetPosition(0, SLOT_SIZE)
 title:SetSize(240, 24)
-title:SetText("DragDropProbe - event-only")
+title:SetText("DragStart probe: Cancel / Handled / baseline")
 title:SetForeColor(Turbine.UI.Color(1, 1, 1, 1))
 title:SetVisible(true)
 
@@ -110,8 +110,21 @@ for index = 1, SLOT_COUNT do
     quickslot.MouseClick = function(sender, args)
         logEvent(index, "MouseClick", args)
     end
+    ---Tests whether DragStart cancellation fields prevent native slot drags.
+    ---@param sender table The Quickslot starting the drag.
+    ---@param args table The DragStart event arguments.
+    ---@return nil
     quickslot.DragStart = function(sender, args)
         logEvent(index, "DragStart", args)
+        if index == 1 then
+            args.Cancel = true
+            log("slot 1 set args.Cancel=true")
+        elseif index == 2 then
+            args.Handled = true
+            log("slot 2 set args.Handled=true")
+        else
+            log("slot 3 baseline; no cancellation field set")
+        end
     end
     quickslot.DragEnter = function(sender, args)
         logEvent(index, "DragEnter", args)
@@ -138,6 +151,6 @@ for index = 1, SLOT_COUNT do
     end
 end
 
-log("Event-only probe loaded; it never clears source shortcuts. " ..
-    tostring(SLOT_COUNT) ..
-    " Quickslots. Window is below QuickForge at 100,150.")
+log("DragStart cancellation probe loaded; slot 1 tests Cancel, slot 2 " ..
+    "tests Handled, and slot 3 is a baseline. It never clears source " ..
+    "shortcuts. Window is below QuickForge at 100,150.")

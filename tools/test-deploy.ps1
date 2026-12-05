@@ -29,8 +29,24 @@ try {
     $manifestPath = Join-Path $pluginDirectory "QuickForge.plugin"
     [xml]$manifest = [System.IO.File]::ReadAllText($manifestPath)
     $version = $manifest.Plugin.Information.Version
+    $versionModulePath = Join-Path (Split-Path -Parent $deployScript) "..\src\QuickForge\Version.lua"
+    $versionModule = [System.IO.File]::ReadAllText($versionModulePath)
+    if (-not $versionModule.Contains('RELEASE = "')) {
+        throw "QuickForge version module is missing the centralized release enum."
+    }
+    if ($versionModule -notmatch 'RELEASE\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"') {
+        throw "QuickForge centralized release enum is invalid."
+    }
+    $release = $Matches[1]
+    if ($versionModule -notmatch 'DESCRIPTION\s*=\s*"([^"]*)"') {
+        throw "QuickForge centralized plugin description is invalid."
+    }
+    $description = $Matches[1]
+    if ($manifest.Plugin.Information.Description -ne $description) {
+        throw "Deployed plugin description does not match the centralized description."
+    }
 
-    if ($version -notmatch "^0\.0\.1\+([0-9a-f]{4})$") {
+    if ($version -notmatch ("^" + [regex]::Escape($release) + "\+([0-9a-f]{4})$")) {
         throw "Deployed plugin version does not contain a four-character hexadecimal build ID: $version"
     }
     $buildId = $Matches[1]
@@ -46,11 +62,38 @@ try {
     if (-not $main.Contains("local DEV_LOGGING = true")) {
         throw "Default development deployment must enable development logging."
     }
+    if (-not $main.Contains("plugin.GetOptionsPanel = function(self)")) {
+        throw "QuickForge must expose its edit control through the plugin options panel."
+    }
+    if ($main.Contains("runtime.EditButton")) {
+        throw "The edit control must not remain permanently visible on the action bar."
+    }
+    if (-not $main.Contains("bar:SetBackColor(Turbine.UI.Color(0, 0, 0, 0))")) {
+        throw "The action-bar window must have a transparent background."
+    }
+    if (-not $main.Contains("quickslot:SetBackColor(Turbine.UI.Color(0, 0, 0, 0))")) {
+        throw "Each Quickslot must have a transparent solid background."
+    }
+    if (-not $main.Contains("quickslot:SetParent(slotWindow)")) {
+        throw "Each Quickslot must be grouped in its own opacity window."
+    }
+    if (-not $main.Contains("slotWindow:SetOpacity(opacity)")) {
+        throw "Edit and lock opacity must be applied per slot, not to the whole bar."
+    }
+    if ($main.Contains("bar:SetOpacity(")) {
+        throw "The parent bar must not fade populated shortcuts."
+    }
+    if (-not $main.Contains("optionsEditButton.MouseHover = function(sender, args)")) {
+        throw "Options-panel help text must appear on button hover."
+    }
+    if ($main.Contains("optionsDescription")) {
+        throw "The options panel must not show persistent explanatory text."
+    }
 
     & $deployScript -PluginDirectory ($pluginDirectory + "\") -BuildMode Release | Out-Null
     [xml]$secondManifest = [System.IO.File]::ReadAllText($manifestPath)
     $secondVersion = $secondManifest.Plugin.Information.Version
-    if ($secondVersion -notmatch "^0\.0\.1\+([0-9a-f]{4})$") {
+    if ($secondVersion -notmatch ("^" + [regex]::Escape($release) + "\+([0-9a-f]{4})$")) {
         throw "Repeated deployment did not produce a valid hexadecimal build ID: $secondVersion"
     }
     if ($secondVersion -eq $version) {
@@ -60,7 +103,6 @@ try {
     if (-not $releaseMain.Contains("local DEV_LOGGING = false")) {
         throw "Release deployment must suppress development logging."
     }
-
     Write-Host "Deployment tests passed: $version -> $secondVersion"
 }
 finally {

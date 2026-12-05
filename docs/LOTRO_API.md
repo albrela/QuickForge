@@ -39,6 +39,105 @@ QuickForge primarily relies on:
 - Runtime behavior takes precedence over IntelliSense assumptions.
 - Record confirmed quirks here with reproduction steps and the observed LOTRO update/client version.
 
+See [LOTRO_API_POTENTIALS.md](./LOTRO_API_POTENTIALS.md) for user-facing
+capabilities that depend on additional LOTRO API support.
+
+## PluginData
+
+- QuickForge character-scoped PluginData keys must contain only alphanumeric
+  characters. The runtime rejects keys containing punctuation.
+- In the tested runtime, `QuickForge.PersistentBar` failed with
+  `The key contains invalid characters!`; `QuickForgePersistentBar` is the
+  current safe key.
+- PluginData serialized numeric values using the active locale's decimal
+  separator on a German client. The saved file contained invalid Lua such as
+  `[1,000000]` and `1,000000`, causing `']' expected near ','` on reload.
+  QuickForge now stores positions, schema version, and shortcut types as
+  decimal-free strings, and uses string slot keys to avoid locale-formatted
+  numeric table keys. This was observed in the client's generated file; verify
+  persistence again in LOTRO after upgrading. Existing files with this invalid
+  syntax must be backed up and removed before LOTRO can parse settings again;
+  the new format prevents future saves but cannot repair a file that fails to
+  parse.
+
+## UI Edit mode
+
+- In a user-run probe, enabling LOTRO's built-in UI Edit mode did not add a
+  selection or move control to plugin windows. A plain `Turbine.UI.Window`
+  could not be moved, while `Turbine.UI.Lotro.Window` and
+  `Turbine.UI.Lotro.GoldWindow` were independently movable through their title
+  bars regardless of UI Edit mode. The LOTRO client version was not recorded.
+  QuickForge cannot rely on built-in UI Edit mode to position its current
+  borderless bar.
+- QuickForge uses a narrow, edit-only `Turbine.UI.Label` in a separate window
+  above its Quickslots as a move handle, with a small visual gap above the
+  slot row. The slot window never changes size, position, or child-slot
+  coordinates when Edit Mode is toggled; the handle follows the bar using
+  documented mouse-position and mouse events. Hover instructions use a
+  mouse-invisible window positioned one Quickslot down-right from the pointer.
+  Its screen position is fixed on hover and does not follow the pointer as the
+  bar is dragged. The tooltip is styled after LOTRO's Quickslot hints with the
+  documented `TrajanPro13` font, an 80%-opaque black background on an
+  `AlphaBlend` label, tight text padding, and a muted frame. A separate
+  transparent text label uses `Overlay` so it does not cover the background.
+  The mouse-invisible tooltip window requests Z-order 1000 to render over
+  overlapping UI without intercepting input; verify the stacking in LOTRO. The
+  move handle itself has a transparent background. These are visual imitations,
+  not native LOTRO controls. The label's
+  `SetOutlineColor` outlines text only and requires `FontStyle.Outline`; it
+  does not draw a control border. Dragging and drop coexistence still require
+  verification in LOTRO.
+- The local U24 API snapshot lists no dedicated progress/loading-bar control
+  suitable for a draggable header. Do not substitute an unrelated scrollbar
+  or guess native action-bar asset IDs.
+- `Turbine.Engine.GetLocale()` is documented to return the application's
+  locale identifier. QuickForge uses a German move tooltip for `de*` locales
+  and English otherwise; other translations are not yet provided.
+- `Quickslot:SetAllowDrop(false)` disables accepting drops onto the slot; the
+  documented API has no setting to disable dragging from a Quickslot. QuickForge
+  keeps incoming drops and its own slot-to-slot moves enabled while the bar is
+  locked; locking only fixes the bar's position. A separate Fixed mode is not
+  implemented because the documented API provides no source-side drag-disable
+  setting that preserves Quickslot activation. Cross-bar drops still require
+  in-client verification.
+- In-client observation on 2026-12-05 confirmed native action bars reveal all
+  empty-slot backgrounds while any item or skill is dragged across the screen,
+  even when the pointer is not over a bar or slot. The DragDropProbe runtime
+  output showed no global drag event or query in the exposed `Display` or
+  `LotroUI` members; its drag callbacks were associated with individual
+  Quickslots. QuickForge can show the cue for its own Quickslot `DragStart` and
+  while an external drag is over QuickForge slots (`DragEnter`/`DragLeave`),
+  but cannot currently match the native global behavior. Track the missing
+  signal in [LOTRO_API_POTENTIALS.md](./LOTRO_API_POTENTIALS.md).
+- A previous full-bar drag overlay intercepted Quickslot input and prevented
+  shortcut drops while editing. Do not restore an overlay across the slots.
+- The U24 API documentation lists `MouseEnter` and `MouseLeave` events on
+  `Turbine.UI.Control`, but no cursor property or cursor-setting method. A
+  plugin can use hover events to show a visual move cue, but changing the actual
+  mouse pointer is not supported by the documented API. Do not call an
+  undocumented cursor setter without first verifying it in a disposable
+  in-client probe.
+- The U24 docs say `Control:SetZOrder(value)` controls relative rendering:
+  controls with higher values render above lower values. `Turbine.UI.Window`
+  also documents `Activate()`, which brings that window to the front, and
+  `Activated`/`Deactivated` events for entering or leaving the foreground.
+  Keyboard focus is exposed separately through `FocusGained`, `FocusLost`, and
+  `HasFocus()`. The reference documents no modal flag, global foreground-window
+  query, or explicit deactivate method. Removing QuickForge's fixed Z-order did
+  not visibly change overlap in the user's client; whether the remaining
+  overlap is transparent-window bleed-through or true stacking/hit-test
+  obstruction is not yet established. The disposable UI Edit probe now records
+  activation, focus, and runtime Z-order so a focus-driven stacking approach
+  can be evaluated before changing production behavior.
+
+## Built-in UI enabled state
+
+- The user tested `Turbine.UI.Lotro.LotroUI.IsEnabled` for
+  `Backpack1` through `Backpack6`. All six returned `true` both while the
+  inventory was open and while it was closed. The LOTRO client version was not
+  recorded. This API reports the enabled state, not the current visibility of
+  the inventory window, and must not be used to detect inventory open/close.
+
 ## Hello Bar implementation notes
 
 - `Turbine.UI.Lotro.Quickslot` inherits `Turbine.UI.Control` and provides
@@ -106,9 +205,11 @@ QuickForge primarily relies on:
 - `Turbine.UI.Window` is the top-level bar container. Its controls are retained
   in `_G.QuickForgeRuntime` after the entry script finishes.
 - Native Quickslot behavior is used for shortcuts and activation. QuickForge
-  can complete moves between its own Quickslots. Cross-bar moves and off-bar
-  removal remain unresolved in the QuickForge implementation because the tested
-  client sends no QuickForge completion event after `DragLeave`.
+  completes moves between its own Quickslots only in Edit Mode. Locked slots
+  reject incoming drops and do not accept QuickForge-internal moves. Cross-bar
+  moves and off-bar removal remain unresolved in the QuickForge implementation
+  because the tested client sends no QuickForge completion event after
+  `DragLeave`.
 - LOTRO `import "QuickForge.Core.BarLayout"` executes the module but does not
   expose the module's Lua `return` value. Runtime modules imported this way
   must also publish any entry-point API through `_G` or another explicit

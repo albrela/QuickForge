@@ -24,23 +24,35 @@ if (-not (Test-Path $source)) {
     throw "QuickForge source directory not found: $source"
 }
 
-$buildMarker = "0.0.1+BUILD_ID"
+$versionPath = Join-Path $source "Version.lua"
+$versionContents = [System.IO.File]::ReadAllText($versionPath)
+if ($versionContents -notmatch 'RELEASE\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"') {
+    throw "QuickForge Version.lua does not contain a valid centralized release enum."
+}
+$release = $Matches[1]
+if ($versionContents -notmatch 'DESCRIPTION\s*=\s*"([^"]*)"') {
+    throw "QuickForge Version.lua does not contain a centralized plugin description."
+}
+$description = $Matches[1]
 $manifestPath = Join-Path $source "QuickForge.plugin"
 $mainPath = Join-Path $source "Main.lua"
 $manifestContents = [System.IO.File]::ReadAllText($manifestPath)
 $mainContents = [System.IO.File]::ReadAllText($mainPath)
-if (-not $manifestContents.Contains("<Version>$buildMarker</Version>")) {
-    throw "Plugin manifest does not contain the expected build version marker."
+if (-not $manifestContents.Contains("<Version>BUILD_ID</Version>")) {
+    throw "Plugin manifest does not contain the centralized BUILD_ID marker."
 }
-if (-not $mainContents.Contains("local BUILD_VERSION = `"$buildMarker`"")) {
-    throw "Main.lua does not contain the expected build version marker."
+if (-not $manifestContents.Contains("<Description>DESCRIPTION</Description>")) {
+    throw "Plugin manifest does not contain the centralized DESCRIPTION marker."
+}
+if (-not $mainContents.Contains("local BUILD_VERSION = QuickForgeVersion.getBuildMarker()")) {
+    throw "Main.lua does not derive its build version from the centralized Version module."
 }
 if (-not $mainContents.Contains("local DEV_LOGGING = true")) {
     throw "Main.lua does not contain the expected development logging marker."
 }
 
 $buildId = ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() % 65536).ToString("x4")
-$buildVersion = "0.0.1+$buildId"
+$buildVersion = "$release+$buildId"
 
 if (Test-Path -LiteralPath $fullPluginDirectory) {
     $existingTarget = Get-Item -LiteralPath $fullPluginDirectory
@@ -57,12 +69,16 @@ $utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
 $deployedManifestPath = Join-Path $fullPluginDirectory "QuickForge.plugin"
 $deployedMainPath = Join-Path $fullPluginDirectory "Main.lua"
 $deployedManifest = [System.IO.File]::ReadAllText($deployedManifestPath).Replace(
-    "<Version>$buildMarker</Version>",
+    "<Version>BUILD_ID</Version>",
     "<Version>$buildVersion</Version>"
 )
+$deployedManifest = $deployedManifest.Replace(
+    "<Description>DESCRIPTION</Description>",
+    "<Description>$description</Description>"
+)
 $deployedMain = [System.IO.File]::ReadAllText($deployedMainPath).Replace(
-    $buildMarker,
-    $buildVersion
+    "local BUILD_VERSION = QuickForgeVersion.getBuildMarker()",
+    "local BUILD_VERSION = `"$buildVersion`""
 )
 if ($BuildMode -eq "Release") {
     $deployedMain = $deployedMain.Replace(

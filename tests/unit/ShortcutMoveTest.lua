@@ -2,6 +2,7 @@ local lu = require("tests.vendor.luaunit")
 local ShortcutMove = require("src.QuickForge.Core.ShortcutMove")
 
 ---@class TestShortcutMove
+---@diagnostic disable-next-line: lowercase-global
 TestShortcutMove = {}
 
 function TestShortcutMove:testAcceptedShortcutDropMarksOperationSuccessful()
@@ -201,6 +202,29 @@ function TestShortcutMove:testReturningToSourceCancelsPendingClear()
         return {}
     end)
     ShortcutMove.onDragEnter(source)
+
+    local cleared = ShortcutMove.onMouseUp(source, {}, function()
+        return {}
+    end)
+
+    lu.assertFalse(cleared)
+    lu.assertEquals(shortcut, source.shortcut)
+end
+
+---Checks that locking during a drag cancels its pending source clear.
+---@param self TestShortcutMove
+---@return nil
+function TestShortcutMove:testCancelPendingMovePreservesTheSourceShortcut()
+    local shortcut = {}
+    local source = { shortcut = shortcut }
+
+    function source:SetShortcut(value)
+        self.shortcut = value
+    end
+
+    ShortcutMove.onMouseDown(source)
+    ShortcutMove.onDragLeave(source, {})
+    ShortcutMove.cancel()
 
     local cleared = ShortcutMove.onMouseUp(source, {}, function()
         return {}

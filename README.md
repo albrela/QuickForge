@@ -6,7 +6,7 @@ It is inspired by the experience of using TonicBars and MysticBars, but it is a 
 
 ## Status
 
-Early development. The first milestone is intentionally small: load the plugin, display one action bar with real LOTRO Quickslots, support normal drag and drop, and establish a tested foundation.
+Early development. v0.1 adds character-scoped bar position and shortcut persistence, with schema validation and migration to a stable v1 payload.
 
 ## Principles
 
@@ -27,6 +27,7 @@ tests/integration/          manual LOTRO smoke-test plans
 tests/vendor/               local LuaUnit single-file dependency
 tools/test.ps1              test runner
 tools/deploy.ps1            deployment into the LOTRO Plugins directory
+tools/package.ps1           release ZIP builder
 docs/                       vision, architecture, testing and roadmap
 ```
 
@@ -109,6 +110,46 @@ the plugin manager version and, in Development builds, the in-game load
 diagnostic. This short development identifier wraps after 65.536 seconds; it
 is intended to identify recent local deploys, not to serve as a globally
 unique release version.
+
+## Build a v0.1 release package
+
+Run the full automated checks, then build the player-facing ZIP:
+
+```powershell
+.\tools\test.ps1
+.\tools\package.ps1
+```
+
+The package is written to the ignored `dist\QuickForge-0.1.0.zip`. It contains
+the release-mode plugin under `QuickForge\`, an `INSTALL.md` guide, and the
+MIT license. The plugin manager version retains a short build identifier while
+the release number remains centrally managed in `Version.lua`. Review
+[`tests/integration/ManualTestPlan.md`](tests/integration/ManualTestPlan.md)
+and complete the required LOTRO smoke tests before publishing.
+
+Open QuickForge's **Options** panel and select **Enter Edit Mode** to show
+empty-slot frames and an always-visible transparent move handle above the bar.
+Its smaller white "QF Action Bar" title stays visible in Edit Mode; the label
+and prefix are source-level defaults intended for later customization. The
+handle has a 54px gap above the slots (50px more than before), and entering or
+leaving Edit Mode does not reposition the slot row. Hovering shows a localized
+hint one Quickslot down-right from the pointer, with an 80%-opaque black
+background and tight text padding. The hint stays at its initial hover position
+while the bar is dragged and is drawn above overlapping UI without intercepting
+mouse input. QuickForge starts with twelve 35px slots in one row, with no gaps, to compare
+its spacing directly with a native action bar. Selecting
+**Lock Bar** fixes the bar's position and hides empty slots and the move strip.
+It does not lock Quickslot shortcuts: slots remain clickable, accept drops, and
+allow shortcuts to be moved while the bar is locked, like native LOTRO bars.
+A separate **Fixed** mode is not available yet; LOTRO's documented API does not
+expose a way to prevent dragging from a Quickslot while preserving activation.
+When a drag starts from a QuickForge Quickslot or enters one of its slots, all
+empty-slot backgrounds temporarily appear as drop-target cues. For an external
+drag, the documented API only lets QuickForge detect it after it enters the
+bar. Hover over the edit button for its help text.
+`/quickforge edit` and `/quickforge lock` remain available. LOTRO does not
+currently expose a confirmed inventory-open signal, so empty-slot frames do not
+automatically appear when the inventory is opened.
 
 ## TDD workflow
 

@@ -1,5 +1,6 @@
 local lu = require("tests.vendor.luaunit")
 local BarLayout = require("src.QuickForge.Core.BarLayout")
+local PersistentBar = require("src.QuickForge.Model.PersistentBar")
 
 ---@class TestBarLayout
 TestBarLayout = {}
@@ -28,12 +29,17 @@ function TestBarLayout:testNextRowStartsAfterColumnLimit()
     lu.assertEquals(position, { x = 0, y = 38 })
 end
 
----Checks the dimensions of the initial six-slot, single-row bar.
+---Checks the dimensions of the twelve-slot, single-row comparison bar.
 ---@param self TestBarLayout
 ---@return nil
-function TestBarLayout:testHelloBarHasSixSlotsInOneRow()
-    local size = BarLayout.calculateBarSize(6, 6, 36, 2)
-    lu.assertEquals(size, { width = 226, height = 36 })
+function TestBarLayout:testComparisonBarHasTwelveSlotsInOneRow()
+    local size = BarLayout.calculateBarSize(
+        PersistentBar.SLOT_COUNT,
+        PersistentBar.SLOT_COUNT,
+        BarLayout.DEFAULT_SLOT_SIZE,
+        BarLayout.DEFAULT_SLOT_SPACING
+    )
+    lu.assertEquals(size, { width = 420, height = 35 })
 end
 
 function TestBarLayout:testRejectsFractionalIndicesAndCounts()

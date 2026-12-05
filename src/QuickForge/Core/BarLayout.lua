@@ -9,6 +9,9 @@
 ---@class BarLayout
 local BarLayout = {}
 
+BarLayout.DEFAULT_SLOT_SIZE = 35
+BarLayout.DEFAULT_SLOT_SPACING = 0
+
 local function isFiniteNumber(value)
     return type(value) == "number"
         and value == value

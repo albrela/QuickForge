@@ -35,6 +35,8 @@ try {
 
     & (Join-Path $PSScriptRoot "test-deploy.ps1")
     & (Join-Path $PSScriptRoot "test-deploy-dragdrop-probe.ps1")
+    & (Join-Path $PSScriptRoot "test-deploy-ui-edit-probe.ps1")
+    & (Join-Path $PSScriptRoot "test-package.ps1")
 }
 finally {
     Pop-Location

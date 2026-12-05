@@ -4,6 +4,13 @@ local ShortcutMove = {}
 local dragSource
 local dragLeftSource = false
 
+---Cancels tracked shortcut movement without changing the source Quickslot.
+---@return nil
+function ShortcutMove.cancel()
+    dragSource = nil
+    dragLeftSource = false
+end
+
 ---Remembers the Quickslot where the pointer press began.
 ---@param sender table The Quickslot receiving the mouse press.
 function ShortcutMove.onMouseDown(sender)

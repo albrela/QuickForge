@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Plugin>
+  <Information>
+    <Name>QuickForge UI Edit Probe</Name>
+    <Author>QuickForge</Author>
+    <Version>0.0.1</Version>
+    <Description>Disposable LOTRO window UI Edit mode probe.</Description>
+  </Information>
+  <Package>UiEditProbe.Main</Package>
+</Plugin>
